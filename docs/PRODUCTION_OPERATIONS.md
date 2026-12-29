@@ -26,7 +26,7 @@ flowchart LR
   Vercel["Vercel: Next.js 16 App Router<br/>devstack-advisor-web"]
   Render["Render: FastAPI Stateless MCP<br/>devstack-advisor-mcp"]
   Catalog["In-Memory Stack Catalog<br/>(backend/app/catalog.py)"]
-  Sentry["Sentry (Optional)<br/>Unconfigured until DSN is set"]
+  Sentry["Sentry (mrshanshuvo.sentry.io)<br/>devstack-advisor-api & devstack-advisor-web"]
 
   User -->|"HTTPS /"| Vercel
   User -->|"GET /api/stacks"| Vercel
@@ -109,6 +109,17 @@ Never commit real secrets, tokens, or DSNs to Git.
 ---
 
 ## 5. Error Monitoring (Sentry)
+
+### Current Status
+
+| Layer | Status | Details |
+| --- | --- | --- |
+| **Code integration** | Implemented | `sentry-sdk[fastapi]` (backend) + `@sentry/nextjs` (frontend) with PII/header/body scrubbing |
+| **Backend DSN (`SENTRY_DSN`)** | **Configured** | Set in Render (`aiconnect-fastapi-mcp-api`); `GET /health/ready` reports `error_monitoring.configured: true` |
+| **Frontend DSN (`NEXT_PUBLIC_SENTRY_DSN`)** | **Configured** | Set in Vercel (`aiconnect-fastapi-mcp-demo`, `production`, type `config`) |
+| **Backend event delivery** | **Verified** | Safe `capture_message` event `8465f2374cd14258af41e30575b2c741` confirmed in `devstack-advisor-api` (`environment=production`, `release=40c0adc3df95`, `request_id=sentry-verify-backend-001`, no PII/body) |
+| **Frontend event delivery** | **Verified** | Safe `capture_message` event `7dd08d76751f4ec3bd81f55059780832` confirmed in `devstack-advisor-web` (`environment=production`, `release=40c0adc3df95`, `request_id=sentry-verify-frontend-001`, no PII/body) |
+| **Alert rules** | Manual check recommended | Legacy `/rules/` API returned `404` on this Sentry org; verify default new-issue email notifications in Sentry UI (`Alerts`) |
 
 - **Backend:** Uses `sentry-sdk[fastapi]` initialized during FastAPI lifespan (`init_error_monitoring`).
   - Configured exclusively via `SENTRY_DSN` (optional `SENTRY_TRACES_SAMPLE_RATE`, `APP_ENV`, `APP_RELEASE`).
