@@ -10,3 +10,7 @@ services:
     envVars:
       - key: ALLOWED_ORIGINS
         value: https://aiconnect-fastapi-mcp-demo.vercel.app,http://localhost:3000
+      - key: APP_ENV
+        value: production
+      - key: LOG_FORMAT
+        value: json

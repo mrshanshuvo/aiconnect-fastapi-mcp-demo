@@ -1,6 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { logEvent, sanitizeRequestId } from '@/lib/logger';
+
+const CATALOG_TIMEOUT_MS = 15_000;
 
 interface StackItem {
   id: string;
@@ -27,7 +30,11 @@ export function StackCatalog() {
 
   useEffect(() => {
     let cancelled = false;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), CATALOG_TIMEOUT_MS);
+
     async function load() {
+      const started = performance.now();
       setLoading(true);
       setError('');
       try {
@@ -35,24 +42,50 @@ export function StackCatalog() {
         if (selected !== 'All') params.set('category', selected);
         if (keyword.trim()) params.set('keyword', keyword.trim());
         const qs = params.toString() ? `?${params.toString()}` : '';
-        const resp = await fetch(`/api/stacks${qs}`);
-        if (!resp.ok) throw new Error(`Catalog API returned HTTP ${resp.status}`);
+        const resp = await fetch(`/api/stacks${qs}`, { signal: controller.signal });
+        const requestId = sanitizeRequestId(resp.headers.get('x-request-id'));
+        if (!resp.ok) {
+          logEvent('warn', 'catalog_fetch_failed', {
+            route: '/api/stacks',
+            status_code: resp.status,
+            duration_ms: Math.round(performance.now() - started),
+            request_id: requestId,
+          });
+          throw new Error(
+            requestId
+              ? `Catalog API returned HTTP ${resp.status} (ref: ${requestId})`
+              : `Catalog API returned HTTP ${resp.status}`,
+          );
+        }
         const data = await resp.json();
         if (!cancelled) {
           setCategories(['All', ...(data.categories || [])]);
           setStacks(data.stacks || []);
         }
       } catch (err) {
-        if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Could not load stacks from FastAPI backend.');
-        }
+        if (cancelled) return;
+        const isTimeout = err instanceof DOMException && err.name === 'AbortError';
+        const message = isTimeout
+          ? 'The catalog request timed out while waiting for the backend.'
+          : err instanceof Error
+            ? err.message
+            : 'Could not load stacks from the backend.';
+        logEvent('error', isTimeout ? 'catalog_fetch_timeout' : 'catalog_fetch_error', {
+          route: '/api/stacks',
+          duration_ms: Math.round(performance.now() - started),
+          error_type: err instanceof Error ? err.name : 'UnknownError',
+        });
+        setError(message);
       } finally {
+        clearTimeout(timer);
         if (!cancelled) setLoading(false);
       }
     }
     load();
     return () => {
       cancelled = true;
+      clearTimeout(timer);
+      controller.abort();
     };
   }, [selected, keyword]);
 

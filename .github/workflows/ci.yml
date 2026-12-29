@@ -58,5 +58,8 @@ jobs:
       - name: TypeScript typecheck
         run: npm run typecheck
 
+      - name: Frontend unit tests
+        run: npm test
+
       - name: Production build
         run: npm run build
