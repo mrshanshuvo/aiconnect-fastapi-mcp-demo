@@ -2,7 +2,20 @@
 
 A standalone portfolio demo pairing a **Next.js App Router** frontend (`@tensorpass/aiconnect` + `@tensorpass/aiconnect-react` `v0.1.30`) with a **Python FastAPI** stateless MCP server (`POST /mcp`).
 
+- **Live Demo:** https://aiconnect-fastapi-mcp-demo.vercel.app
+- **Backend Health:** https://aiconnect-fastapi-mcp-api.onrender.com/health
+- **Ownership:** Independent technical project built by [Shahid Hasan Shovu](https://github.com/mrshanshuvo) for a TensorPass AI Connect evaluation.
+
 Visitors browse curated engineering stacks and ask the AI assistant to **search, compare, estimate monthly hosting costs, or generate launch checklists** — running on **each visitor's own AI account** with zero server-side LLM API keys.
+
+## MCP Tools (Read-Only)
+
+| Tool | Purpose |
+| --- | --- |
+| `search_stacks` | Filter curated architecture blueprints by query, category, or language |
+| `compare_stacks` | Side-by-side tradeoffs, complexity, and hosting profile comparison |
+| `estimate_monthly_cost` | Indicative starter monthly hosting estimates (excludes LLM token costs) |
+| `get_migration_checklist` | Practical launch and production readiness checklist per stack |
 
 ## Architecture
 
@@ -52,6 +65,9 @@ See `.env.example`:
 - `BACKEND_URL` — FastAPI base URL used by Next.js rewrites (default: `http://127.0.0.1:8000`).
 - `ALLOWED_ORIGINS` — Comma-separated CORS allow-list for direct calls to FastAPI.
 - `NEXT_PUBLIC_TENSORPASS_SITE_KEY` — Public `tpk_...` site key (optional with AI Wallet / OpenRouter; needed for free answers & TensorPass sign-in). Create with `npx @tensorpass/aiconnect site-key <domain>`.
+
+## CI & Testing
+- GitHub Actions (`.github/workflows/ci.yml`) runs backend `pytest -v`, frontend `npm run typecheck`, and production `npm run build` on every push and PR to `main`.
 
 ## Limitations
 - Rate limiting is in-memory per process (use Redis for multi-replica deployments).
